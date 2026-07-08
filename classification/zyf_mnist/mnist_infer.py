@@ -23,9 +23,9 @@ class Pred:
         self.labels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
         model_path = 'checkpoints/best_model.pth'
         # 加载模型
-        self.model = torch.load(model_path)
-        self.device = torch.device('gpu' if torch.cuda.is_available() else 'cpu')
-        self.model = self.model.to(self.device)
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.model = torch.load(model_path, weights_only=False, map_location=self.device)
+        # 不需要再 .to(self.device) 因为 map_location 已经指定
 
     # 预测
     def predict(self, img_path):
@@ -50,7 +50,7 @@ class Pred:
 
 
 if __name__ == '__main__':
-    img_path = 'mnist/test/1/12.jpg'
+    img_path = 'mnist/test/1/31.jpg'
     pred = Pred()
     res = pred.predict(img_path)
     print(res)

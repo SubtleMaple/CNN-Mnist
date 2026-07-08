@@ -70,10 +70,12 @@ if __name__ == '__main__':
     labels = train_data.targets
     print(train_data.targets)
     print(train_total, test_total)
+    #随便取train_data中的一个元素，打印元素类的基本信息，与具体数据无关
     dataiter = iter(train_data)
     print(train_data)
     images, labs = dataiter.__next__()
     print(type(images), type(labs))
     print(images.shape, labs)
+
     save()
     show()
