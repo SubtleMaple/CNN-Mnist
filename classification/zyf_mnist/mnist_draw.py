@@ -113,7 +113,8 @@ class HandwritingBoard:
 
         ttk.Button(btn_frame, text="清空", command=self.clear, width=10).pack(side="left", padx=5)
         ttk.Button(btn_frame, text="识别", command=self.predict, width=10).pack(side="left", padx=5)
-
+        
+        # 分割线
         ttk.Separator(main, orient="horizontal").pack(fill="x", pady=5)
 
         # --- 模型输入预览（28×28 放大显示） ---

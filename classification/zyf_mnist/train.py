@@ -18,10 +18,6 @@ os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
 # 将数据集划分训练集和验证集
 def split_data(files):
-    """
-    :param files:
-    :return:
-    """
     random.shuffle(files)
     # 计算比例系数，分割数据训练集和验证集
     ratio = 0.9
@@ -49,9 +45,10 @@ def train(model, loss_func, optimizer, checkpoints, epoch):
             # print(i, inputs, labels)
             inputs = inputs.to(device)
             labels = labels.to(device)
-            # 预测输出
+            # 预测输出，相当于model.forward(inputs)
             outputs = model(inputs)
             # 计算损失
+            # 会自动对outputs进行softmax归一化
             loss = loss_func(outputs, labels)
             # print(outputs)
             # 因为梯度是累加的，需要清零
@@ -62,11 +59,12 @@ def train(model, loss_func, optimizer, checkpoints, epoch):
             optimizer.step()
             # 计算准确率
             output = nn.functional.softmax(outputs, dim=1)
+            # dim=1，沿维度1进行（维度下标从0开始），即每行分别运算
             pred = torch.argmax(output, dim=1)
             acc = torch.sum(pred == labels)
             train_loss += loss.item()
             train_acc += acc.item()
-        # 验证集进行验证
+        # 切换到评估模式，验证集进行验证
         model.eval()
         with torch.no_grad():
             for i, (inputs, labels) in enumerate(val_data):
@@ -134,10 +132,12 @@ if __name__ == '__main__':
     # 训练0-9的数据
     labels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     base_dir = 'mnist/train'
+    # 图片的路径数组
     imgs = []
     # 获取数据
     for label in labels:
         label_dir = os.path.join(base_dir, str(label))
+        # 目录下的所有文件名
         images = os.listdir(label_dir)
         for img in images:
             img_path = os.path.join(label_dir, img)
@@ -147,6 +147,7 @@ if __name__ == '__main__':
     trains, vals = split_data(imgs)
     # 加载训练集数据
     train_dataset = MnistData(trains, transform=transform)
+    # 按batchsize大小分组迭代
     train_data = DataLoader(train_dataset, batch_size=bs, shuffle=True, num_workers=0)
     # 加载验证集数据
     val_dataset = MnistData(vals, transform=transform)
@@ -161,9 +162,14 @@ if __name__ == '__main__':
     # GPU是否可用，如果可用，则使用GPU
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model.to(device)
-    # 损失函数
+    # 损失函数，交叉熵
+    # 交叉熵专门为分类任务设计
+    # 对于真实label对应的预测概率，概率小则惩罚大
+    # 因此梯度下降能收敛到预测概率大的方向
+    # 期望的标签是类别索引编号，不是one-hot形式的编码
     loss_func = nn.CrossEntropyLoss()
     # 优化器，使用SGD,可换Adam
+    # weight_decay 权重衰减：L2正则化防止过拟合
     optimizer = torch.optim.SGD(model.parameters(), lr=lr, weight_decay=1e-3)
     # 训练
     train(model, loss_func, optimizer, checkpoints, epoch)
